@@ -23,7 +23,7 @@ for(const n of [1,4,5,6,10,102]){
  const icons=list.children.filter(c=>c.name==='NSImageView')
  assert.equal(icons.length,n)
  assert.equal(icons[0].frame.y-list.pos.y,sv.frame.height-24)
- assert.equal(icons.at(-1).frame.y,5)
+ assert.equal(icons.at(-1).frame.y,5+Math.max(0,5-n)*29);assert.equal(sv.frame.height,145)
  const text=list.children.find(c=>c.name==='NSTextField')
  assert(text.toolTip.includes('子文件夹/')&&text.stringValue.endsWith('.pdf'))
  assert.equal(text.cell.lineBreakMode,5)

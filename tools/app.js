@@ -1,10 +1,10 @@
-// Paperclip v0.4.8 • macOS JXA • selection and confirmed desktop organization.
+// Paperclip v0.4.9 • macOS JXA • selection and confirmed desktop organization.
 // No background listeners or network. Optional photos mode reads small local images.
 // Finder returns desktop positions in screen coordinates. AppKit uses bottom-left.
 // Log stage codes only, never file names or key streams. The launcher
 // keeps the last stage even if a native exception stops the process.
 var compatibility=false;
-function stageLog(phase){console.log('PC048 '+phase);}
+function stageLog(phase){console.log('PC049 '+phase);}
 function touches(p, a, b, r) {
     var dx = b.x - a.x, dy = b.y - a.y, d2 = dx*dx + dy*dy;
     var t = d2 ? ((p.x-a.x)*dx + (p.y-a.y)*dy)/d2 : 0;
@@ -349,6 +349,15 @@ function artCache(){
         return cache[key];
     };
 }
+// JXA can bridge JavaScript null to an NSNull object, not an Objective-C nil.
+// Never send dictionary selectors to a placeholder or a failed lookup.
+function fileAttributes(fm,path){
+    var meta=fm.attributesOfItemAtPathError(path,Ref());
+    if(!meta||meta.isNil())return null;
+    if(typeof meta.respondsToSelector==='function' &&
+        !meta.respondsToSelector($.NSSelectorFromString($('objectForKey:'))))return null;
+    return meta;
+}
 function fileArt(p,photos) {
     if(!photos&&p.path&&p.path.charAt(0)==='/')
         return {img:$.NSWorkspace.sharedWorkspace.iconForFile($(p.path)),photo:false};
@@ -356,7 +365,8 @@ function fileArt(p,photos) {
     // Optional, conservative local photo preview. Skip symlinks and large files.
     if (photos && /\.(jpe?g|png)$/i.test(p.url)) {
         try {
-            var meta=$.NSFileManager.defaultManager.attributesOfItemAtPathError(url.path,null);
+            var meta=fileAttributes($.NSFileManager.defaultManager,url.path);
+            if(!meta)throw Error("没有缩略图元数据");
             var bytes=Number(ObjC.unwrap(meta.objectForKey($('NSFileSize'))));
             if (bytes>0 && bytes<=4*1024*1024 && ObjC.unwrap(meta.objectForKey($('NSFileType')))==='NSFileTypeRegular') {
                 var img=$.NSImage.alloc.initWithContentsOfURL(url);
@@ -743,12 +753,12 @@ function folderBrowser(fs,desktop,w,h,left,top){
         checkParents(fs,(slot.folder.parents||[]).concat([slot.folder]));
         var total=slot.entries.length,pages=Math.max(1,Math.ceil(total/capacity)),start=slot.index*capacity;
         var items=slot.entries.slice(start,start+capacity);
-        if(compatibility&&fs.scan)fs.scan(items.filter(function(it){return it.id===undefined;}));
+        if(fs.scan)fs.scan(items.filter(function(it){return it.id===undefined;}));
         items.forEach(function(item,i){
             // Establish identity on first display. Never refresh an old selection's identity.
             if(item.id===undefined){
                 try{
-                    var meta=compatibility&&fs.scan?item.scanResult:fs.stat(item.path);delete item.scanResult;
+                    var meta=fs.scan?item.scanResult:fs.stat(item.path);delete item.scanResult;
                     item.id=meta&&meta.safe?meta.id:null;
                     item.folder=!!(item.id&&meta.dir&&!fs.package(item.path));
                     if(!item.id)item.issue='链接或不可读项目';
@@ -801,32 +811,34 @@ function folderSurface(host,page,w,h){
     var dirArt=artCache();
     function fallbackIcon(it){return dirArt(it.folder?'safeFolder':'safeFile');}
     var sheet=$.NSView.alloc.initWithFrame(area(0,0,w,h));
-    box(sheet,area(0,0,w,h),0,rgba(0,0,0,0),rgba(.03,.05,.09,.32),0);
+    box(sheet,area(0,0,w,h),0,rgba(0,0,0,0),rgba(.03,.05,.09,.13),0);
     var panel=container(sheet,area(page.x,h-page.y-page.h,page.w,page.h)),W=page.w,H=page.h;
-    box(panel,area(0,0,W,H),23,rgba(1,1,1,.23),rgba(.105,.124,.16,.965),1);
+    box(panel,area(0,0,W,H),23,rgba(0,0,0,.11),rgba(1,1,1,1),1);
     function textAt(s,x,y,width,size,weight){
         var v=label(panel,area(x,H-y-21,width,21),size,weight);
+        v.textColor=weight?rgba(.10,.11,.13,1):rgba(.26,.28,.31,1);
         v.stringValue=$(s);return v;
     }
     function nav(s,x,y){
-        box(panel,area(x,H-y-28,76,28),14,rgba(1,1,1,0),rgba(1,1,1,.11),0);
+        box(panel,area(x,H-y-28,76,28),14,rgba(1,1,1,0),rgba(.935,.942,.95,1),0);
         textAt(s,x,y+4,76,13,true);
     }
     nav('‹  返回',16,13);
     var title=textAt(fileName(page.folder.path),98,17,W-196,15,true);
     if(!compatibility)title.toolTip=$(displayPath(page.folder));
     textAt(page.total+' 项',W-88,18,72,12,false);
-    box(panel,area(18,H-53,W-36,1),0,rgba(0,0,0,0),rgba(1,1,1,.10),0);
+    box(panel,area(18,H-53,W-36,1),0,rgba(0,0,0,0),rgba(0,0,0,.08),0);
     if(!page.total)textAt('没有可见项目',20,H/2-8,W-40,14,false);
     page.items.forEach(function(it){
         var px=it.x-page.x-page.left,py=it.y-page.y-page.top;
         var icon=picture(panel,area(px-27,H-py-27,54,54),true);
-        if(compatibility||!it.id)icon.image=fallbackIcon(it);
+        if(compatibility||!it.id||it.folder)icon.image=fallbackIcon(it);
         else {try{icon.image=fileArt(it,false).img;}catch(badIcon){icon.image=fallbackIcon(it);}}
         var name=fileName(it.path),caption=Array.from(name);
         if(caption.length>13)name=caption.slice(0,7).join('')+'…'+caption.slice(-4).join('');
         var t=textAt(name,px-54,py+34,108,12,false);
-        if(!compatibility&&caption.length>13)t.toolTip=$(fileName(it.path));if(!it.id){icon.alphaValue=.42;t.alphaValue=.5;}
+        if(!compatibility&&caption.length>13)t.toolTip=$(fileName(it.path));
+        if(!it.id){icon.alphaValue=.42;t.alphaValue=.5;}
     });
     if(page.page>1)nav('‹  上一页',16,H-39);
     if(page.page<page.pages)nav('下一页  ›',W-92,H-39);
@@ -966,8 +978,8 @@ function macDisk(){
         return String(value).replace(/\/+$/,'')||'/';
     }
     function nativeStat(p){
-        var attrs=fm.attributesOfItemAtPathError($(p),null);
-        if(!attrs||attrs.isNil())return null;
+        var attrs=fileAttributes(fm,$(p));
+        if(!attrs)return null;
         function number(key){
             var obj=attrs.objectForKey($(key)),v;
             try{v=String(ObjC.unwrap(obj.stringValue));}catch(ignore){}
@@ -1035,8 +1047,10 @@ function macDisk(){
         children:function(folder){
             var err=Ref(),root=$.NSURL.fileURLWithPath($(folder));
             var entries,rows=[],j,url;
+            // Always supply a concrete NSArray. An NSNull key list can throw
+            // inside Foundation before a JavaScript catch is reached.
             if(!compatibility)try{
-                entries=fm.contentsOfDirectoryAtURLIncludingPropertiesForKeysOptionsError(root,null,4,err);
+                entries=fm.contentsOfDirectoryAtURLIncludingPropertiesForKeysOptionsError(root,$.NSArray.alloc.init,4,err);
                 if(!entries||entries.isNil())fail(err,'无法打开文件夹');
                 for(j=0;j<Number(entries.count);j++){
                     url=entries.objectAtIndex(j);
@@ -1047,13 +1061,13 @@ function macDisk(){
             {
                 err=Ref();rows=[];
                 var names=fm.contentsOfDirectoryAtPathError($(folder),err);
-                if(!names||names.isNil())fail(err,'无法读取文件夹，请检查终端的目录访问权限');
+                if(!names||names.isNil())fail(err,'无法读取文件夹，请检查回形针的目录访问权限');
                 for(j=0;j<Number(names.count);j++){
                     var name=String(ObjC.unwrap(names.objectAtIndex(j)));
                     if(name.charAt(0)==='.'||name.indexOf('/')>=0)continue;
                     url=$.NSURL.fileURLWithPath($(joinChild(folder,name)));
                     var hidden=Ref();
-                    if(!url.getResourceValueForKeyError(hidden,$.NSURLIsHiddenKey,null))continue;
+                    if(!url.getResourceValueForKeyError(hidden,$.NSURLIsHiddenKey,Ref()))continue;
                     if(Number(ObjC.unwrap(hidden[0]))!==0)continue;
                     rows.push({path:path(url),url:String(ObjC.unwrap(url.absoluteString))});
                 }
@@ -1074,7 +1088,7 @@ function macDisk(){
             if(compatibility){
                 try{
                     var check=Ref(),nu=$.NSURL.fileURLWithPath($(p));
-                    if(nu.getResourceValueForKeyError(check,$.NSURLIsPackageKey,null)){
+                    if(nu.getResourceValueForKeyError(check,$.NSURLIsPackageKey,Ref())){
                         var bit=Number(ObjC.unwrap(check[0]));
                         if(bit===0||bit===1)return bit===1;
                     }
@@ -1085,7 +1099,7 @@ function macDisk(){
                 if(flag===0||flag===1)return flag===1;
             }catch(noWorkspace){}
             var value=Ref(),u=$.NSURL.fileURLWithPath($(p));
-            if(u.getResourceValueForKeyError(value,$.NSURLIsPackageKey,null)){
+            if(u.getResourceValueForKeyError(value,$.NSURLIsPackageKey,Ref())){
                 var pkg=Number(ObjC.unwrap(value[0]));
                 if(pkg===0||pkg===1)return pkg===1;
             }
@@ -1093,7 +1107,7 @@ function macDisk(){
         },
         mkdir:function(p){
             var err=Ref();
-            if(!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(p),false,null,err))fail(err,'无法创建文件夹');
+            if(!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError($(p),false,$.NSDictionary.alloc.init,err))fail(err,'无法创建文件夹');
         },
         move:function(a,b){
             var err=Ref();
@@ -1117,15 +1131,20 @@ function macDisk(){
 }
 function alertBox(title,detail){
     var a=$.NSAlert.alloc.init;
-    a.messageText=$(title);a.informativeText=$(detail);return a;
+    a.messageText=$(title);a.informativeText=$(detail);
+    try{
+        a.window.appearance=$.NSAppearance.appearanceNamed($('NSAppearanceNameAqua'));
+        a.window.backgroundColor=$.NSColor.whiteColor;
+    }catch(noAppearance){}
+    return a;
 }
 function inform(title,detail){
     var a=alertBox(title,detail);a.addButtonWithTitle($('好'));a.runModal;
 }
-// Keep a native alert's activation, keyboard equivalents, accent and material.
+// A shared, five-row native list for all three confirmations.
 // Use one layout for small and large batches; names never wrap into another row.
 function reviewNames(a,items,field){
-    var width=314,row=29,visible=Math.min(5,items.length)*row;
+    var width=314,row=29,visible=5*row;
     var top=visible+10,total=top+(field?68:0);
     var panel=$.NSView.alloc.initWithFrame(area(0,0,width,total));
     var art=artCache(),icons=Object.create(null);
@@ -1167,7 +1186,7 @@ function reviewNames(a,items,field){
     var scroll=$.NSScrollView.alloc.initWithFrame(area(3,5,width-6,visible));
     scroll.borderType=0;scroll.drawsBackground=false;scroll.hasHorizontalScroller=false;
     scroll.hasVerticalScroller=items.length>5;scroll.autohidesScrollers=false;
-    var height=row*items.length;
+    var height=Math.max(visible,row*items.length);
     var list=$.NSView.alloc.initWithFrame(area(0,0,width-24,height));
     items.forEach(function(it,index){
         var y=height-(index+1)*row;
@@ -1182,17 +1201,94 @@ function reviewNames(a,items,field){
     a.accessoryView=panel;
     // NSView starts at the lower left. Scroll to the first collected item.
     list.scrollPoint(at(0,Math.max(0,height-visible)));
+    return panel;
+}
+// A fixed-size, opaque confirmation surface. NSOpenPanel remains the system
+// location picker. Only an explicit, matching button can approve a file operation.
+var reviewReceiver=null;
+function reviewDelegate(){
+    if(!reviewReceiver){
+        ObjC.registerSubclass({name:'PaperclipReviewReceiver049',superclass:'NSObject',methods:{
+            'chooseReviewAction:':{types:['void',['id']],implementation:function(sender){
+                var code=Number(sender.tag);
+                $.NSApplication.sharedApplication.stopModalWithCode(code===1000||code===1001?code:-1001);
+            }}
+        }});
+        reviewReceiver=$.PaperclipReviewReceiver049.alloc.init;
+    }
+    return reviewReceiver;
+}
+function whitePanel(title,subtitle,items,field,accept,destructive){
+    var receiver=reviewDelegate(),app=$.NSApplication.sharedApplication;
+    var W=394,H=406,win=$.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(area(0,0,W,H),1|(1<<15),2,false);
+    win.releasedWhenClosed=false;
+    try{
+        win.appearance=$.NSAppearance.appearanceNamed($('NSAppearanceNameAqua'));
+        win.title=$(title);win.titlebarAppearsTransparent=true;win.titleVisibility=1;
+        win.backgroundColor=$.NSColor.whiteColor;win.opaque=true;win.hasShadow=true;
+        win.movableByWindowBackground=true;
+        var root=win.contentView,section={};
+        var panel=reviewNames(section,items,field);
+        var glyph=picture(root,area(24,H-85,56,56),true);
+        glyph.image=field?section.icon:artCache()(destructive?'safeFile':'safeFolder');
+        var head=label(root,area(92,H-61,W-116,24),16,true);
+        head.alignment=0;head.textColor=rgba(.10,.11,.13,1);
+        head.cell.usesSingleLineMode=true;head.cell.lineBreakMode=5;
+        head.stringValue=$(title);head.toolTip=$(title);
+        var sub=label(root,area(92,H-81,W-116,18),12,false);
+        sub.alignment=0;sub.textColor=rgba(.37,.39,.43,1);
+        sub.cell.usesSingleLineMode=true;sub.cell.lineBreakMode=5;
+        sub.stringValue=$(!field&&!destructive?'确认后将移动 '+items.length+' 个项目':subtitle);sub.toolTip=$(subtitle);
+        panel.setFrameOrigin(at(40,77));root.addSubview(panel);
+        if(!field){
+            var n=label(root,area(40,246,314,20),13,true);
+            n.alignment=0;n.textColor=rgba(.13,.14,.16,1);
+            n.stringValue=$((destructive?'将移到废纸篓的项目':'将移入的项目')+'  ·  '+items.length);
+            var detail=label(root,area(40,277,314,32),12,false);
+            detail.alignment=0;detail.textColor=rgba(.27,.29,.33,1);
+            detail.stringValue=$(destructive?'请确认以下项目，可在本轮内撤销。':subtitle);
+            detail.cell.lineBreakMode=5;detail.cell.usesSingleLineMode=true;
+            detail.toolTip=$(destructive?'移到废纸篓':subtitle);
+        }
+        box(root,area(0,60,W,1),0,rgba(0,0,0,0),rgba(0,0,0,.07),0);
+        function button(t,x,width,tag,key){
+            var b=$.NSButton.alloc.initWithFrame(area(x,13,width,34));
+            b.title=$(t);b.bezelStyle=1;b.tag=tag;b.target=receiver;b.action='chooseReviewAction:';
+            if(key)b.keyEquivalent=$(key);
+            root.addSubview(b);return b;
+        }
+        var cancel=button('取消',W-242,90,destructive?1000:1001,'\u001b');
+        var primary=button(accept,W-150,124,destructive?1001:1000,destructive?'':'\r');
+        if(destructive){
+            try{primary.hasDestructiveAction=true;}catch(older){}
+            win.initialFirstResponder=cancel;
+        }else win.defaultButtonCell=primary.cell;
+        if(field){win.initialFirstResponder=field;field.selectText(win);}
+        win.center;
+        return Number(app.runModalForWindow(win));
+    }finally{win.orderOut(win);win.close;}
+}
+function reviewDialog(title,subtitle,items,field,accept,destructive){
+    if(typeof ObjC.registerSubclass==='function'){
+        try{return whitePanel(title,subtitle,items,field,accept,destructive);}
+        catch(noPanel){stageLog('review-native-fallback');}
+    }
+    // If the custom window cannot be created, keep a native confirmation.
+    var a=alertBox(title,subtitle);
+    reviewNames(a,items,field);
+    if(destructive)a.alertStyle=0;
+    var first=a.addButtonWithTitle($(destructive?'取消':accept));
+    var second=a.addButtonWithTitle($(destructive?accept:'取消'));
+    (destructive?first:second).keyEquivalent=$('\u001b');
+    if(field){a.window.initialFirstResponder=field;field.selectText(a.window);}
+    return Number(a.runModal);
 }
 function askForBatch(fs,action,items){
-    var n=items.length,a,folder=null;
+    var n=items.length,folder=null;
     if(action==='new'){
-        a=alertBox('在桌面新建文件夹','');
         var field=$.NSTextField.alloc.initWithFrame(area(0,0,314,29));
         field.stringValue=$('未命名文件夹');
-        reviewNames(a,items,field);
-        a.addButtonWithTitle($('新建并移入'));a.addButtonWithTitle($('取消')).keyEquivalent=$('\u001b');
-        a.window.initialFirstResponder=field;field.selectText(null);
-        if(Number(a.runModal)!==1000)return null;
+        if(reviewDialog('在桌面新建文件夹','输入名称并确认移入项目',items,field,'新建并移入',false)!==1000)return null;
         folder=String(ObjC.unwrap(field.stringValue));
     }else if(action==='existing'){
         var picker=$.NSOpenPanel.openPanel;
@@ -1203,16 +1299,9 @@ function askForBatch(fs,action,items){
         picker.prompt=$('选择文件夹');picker.message=$('为 '+n+' 个项目选择位置');
         if(Number(picker.runModal)!==1)return null;
         folder=fs.real(String(ObjC.unwrap(picker.URLs.objectAtIndex(0).path)));
-        a=alertBox('将 '+n+' 项移入「'+fileName(folder)+'」？',folder);
-        reviewNames(a,items,null);a.addButtonWithTitle($('移入'));a.addButtonWithTitle($('取消')).keyEquivalent=$('\u001b');
-        if(Number(a.runModal)!==1000)return null;
+        if(reviewDialog('移入「'+fileName(folder)+'」',folder,items,null,'移入',false)!==1000)return null;
     }else if(action==='trash'){
-        a=alertBox('将 '+n+' 项移到废纸篓？','文件夹中的内容也会一起移入。');
-        reviewNames(a,items,null);a.alertStyle=0;
-        var cancel=a.addButtonWithTitle($('取消'));
-        cancel.keyEquivalent=$('\u001b');
-        a.addButtonWithTitle($('移到废纸篓'));
-        if(Number(a.runModal)!==1001)return null;
+        if(reviewDialog('移到废纸篓','文件夹内的内容也会一起移入',items,null,'移到废纸篓',true)!==1001)return null;
     }else throw Error('未知的整理操作。');
     return planBatch(fs,action,items,folder);
 }
@@ -1449,6 +1538,71 @@ function isSpaceEvent(ev){
         return (typeof str==='string'?str:ObjC.unwrap(str))===' ';
     }catch(unavailable){return false;}
 }
+// A move is acknowledged only after every item passed post-move verification.
+// Screen-local coordinates below use a top-left origin, like the picker.
+function destinationLayout(move,data,w,h,left,top){
+    var target=null,W=Math.min(w-28,372),X=(w-W)/2,Y=20;
+    data.items.some(function(item){
+        if(!item.folder||item.id!==move.id||!move.id)return false;
+        var x=item.x-left,y=item.y-top;
+        if(x<0||y<0||x>w||y>h)return false;
+        target={x:x,y:y};return true;
+    });
+    if(target&&target.y<126&&target.x>X-50&&target.x<X+W+50)Y=h-144;
+    return {x:X,y:Y,w:W,visible:!!target,end:target||{x:X+34,y:Y+32}};
+}
+function flightPoint(from,to,t){
+    t=Math.max(0,Math.min(1,t));
+    var s=t*t*(3-2*t),bend=Math.min(82,Math.hypot(to.x-from.x,to.y-from.y)*.18);
+    var dy=Math.min(from.y,to.y)<95?bend:-bend;
+    return {x:from.x+(to.x-from.x)*s,y:from.y+(to.y-from.y)*s+dy*4*s*(1-s),
+        size:68-46*s,opacity:Math.min(1,5*(1-s))};
+}
+function destinationTrail(root,move,data,w,h,left,top,art){
+    var g=destinationLayout(move,data,w,h,left,top);
+    var from=move.start||{x:w/2,y:h/2},to=g.end;
+    var reduced=false;
+    try{reduced=!!$.NSWorkspace.sharedWorkspace.accessibilityDisplayShouldReduceMotion;}catch(unavailable){}
+    var layer=container(root,area(0,0,w,h));
+    var note=container(layer,area(g.x,h-g.y-64,g.w,64));
+    box(note,area(0,0,g.w,64),16,rgba(0,0,0,.12),rgba(1,1,1,.99),.75);
+    picture(note,area(14,12,40,40),true).image=art('safeFolder');
+    function line(txt,y,size,bold,shade){
+        var f=label(note,area(64,y,g.w-80,19),size,bold);
+        f.alignment=0;f.textColor=rgba(shade,shade,shade,1);
+        f.cell.usesSingleLineMode=true;f.cell.lineBreakMode=5;
+        f.stringValue=$(txt);f.toolTip=$(move.path);
+    }
+    var clean=move.path.replace(/[\r\n\t]/g,' ');
+    line('已将 '+move.count+' 项移入「'+fileName(clean)+'」',33,13,true,.1);
+    line(clean.indexOf(move.base+'/')===0?'桌面 / '+clean.slice(move.base.length+1).split('/').join(' / '):clean,11,11,false,.37);
+    var side=data.radius*2+14,ring;
+    if(g.visible)ring=box(layer,area(to.x-side/2,h-to.y-side/2,side,side),13,rgba(.1,.53,1,1),rgba(.1,.53,1,.15),2);
+    var deck,icon;
+    if(!reduced){
+        deck=picture(layer,area(0,0,68,68));deck.image=art('deck');
+        icon=picture(layer,area(0,0,40,40),true);icon.image=move.preview||art('safeFile');
+    }
+    var born=Date.now(),done=false,landed=reduced,quiet=false;
+    function hide(){if(!done){layer.hidden=true;done=true;}}
+    function tick(now){
+        if(done)return false;
+        var age=Math.max(0,now-born);
+        if(age>=4300){hide();return true;}
+        if(!landed){
+            var p=flightPoint(from,to,age/460),r=p.size/2;
+            deck.setFrame(area(p.x-r,h-p.y-r,r*2,r*2));deck.alphaValue=p.opacity;
+            icon.setFrame(area(p.x-r*.61,h-p.y-r*.48,r*1.22,r*.96));icon.alphaValue=p.opacity;
+            if(age>=460){deck.hidden=icon.hidden=true;landed=true;}
+        }
+        if(ring&&!quiet&&!reduced)ring.alphaValue=age<460 ? .35 : Math.max(0,1-(age-460)/1150);
+        if(age>=1610&&!quiet){if(ring)ring.hidden=true;quiet=true;return true;}
+        if(!reduced&&age>3980){note.alphaValue=(4300-age)/320;return true;}
+        return !reduced && (!landed || (ring && !quiet));
+    }
+    tick(born);
+    return {tick:tick,hide:hide};
+}
 function overlay(app,screen,data,photos,session) {
     var frame=screen.visibleFrame, height=screen.frame.size.height;
     var win=$.NSWindow.alloc.initWithContentRectStyleMaskBackingDefer(frame,1|(1<<15),2,false);
@@ -1473,8 +1627,18 @@ function overlay(app,screen,data,photos,session) {
     var markers=container(root,root.bounds),colors=markerColors();
     var width=Math.min(w-20,498),hud=container(root,area((w-width)/2,18,width,38));
     box(hud,area(0,0,width,38),19,rgba(1,1,1,.28),rgba(.115,.115,.122,.84),1);
-    var hint=label(hud,area(0,8,width,22),13,false);
-    hint.stringValue=$('回形针 0.4.8    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
+    var hint=label(hud,area(12,10,width-24,18),13,false);
+    hint.alignment=1;
+    // A field draws its text from its top inset. Fit a single intrinsic line,
+    // then center that line in the 38 pt capsule rather than centering a tall field.
+    try{
+        hint.cell.usesSingleLineMode=true;hint.cell.lineBreakMode=5;
+        hint.stringValue=$('回形针 Ag 09');
+        var lineH=Math.ceil(Number(hint.intrinsicContentSize.height));
+        if(lineH>=14&&lineH<=22)hint.setFrame(area(12,Math.floor((38-lineH)/2),width-24,lineH));
+    }catch(noMetrics){}
+    hint.stringValue=$('回形针 0.4.9    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
+    var arrival=null,originPoint=null;
     var clip=pointer(root,art,photos);
     var curImg=art('clear');curImg.size=$.NSMakeSize(4,4);
     var blank=$.NSCursor.alloc.initWithImageHotSpot(curImg,at(0,0));
@@ -1580,6 +1744,15 @@ function overlay(app,screen,data,photos,session) {
         console.log('目录 · '+reason+' · '+(!item?'未命中':item.folder?'文件夹':item.id?'非普通目录':'未识别'));
         if(!item){problem('请将回形针顶端移到文件夹图标，再按 F',now);return;}
         if(item.hit){problem('已选中整个文件夹，先单击取消，等勾消失再进入',now);return;}
+        if(!item.folder&&item.path&&(!item.id||item.finderFolder)&&session&&session.disk){
+            // A missing Finder hint must not permanently disable an ordinary directory.
+            try{
+                var entry=session.disk.stat(item.path);
+                if(entry&&entry.dir&&entry.safe&&(!item.id||item.id===entry.id)&&!session.disk.package(item.path)){
+                    item.id=entry.id;item.folder=true;item.issue='';
+                }
+            }catch(unavailable){}
+        }
         if(!item.folder){problem(item.issue||'该项目未识别为普通文件夹',now);return;}
         say('正在打开文件夹…',now);
         changePage(item,now);
@@ -1599,7 +1772,7 @@ function overlay(app,screen,data,photos,session) {
             try{if(win.isKeyWindow===false||win.isKeyWindow===0)focus();}catch(noKeyInfo){}
             navPress=browser.button(q);downPoint=q;doubleTarget=null;eraseTap=erasing;
             var p=clickTarget(q),count=0;
-            if(!compatibility&&p&&p.folder){try{count=Number(ev.clickCount);}catch(ignore){}}
+            if(!compatibility&&p&&(p.folder||p.finderFolder)){try{count=Number(ev.clickCount);}catch(ignore){}}
             blankTwice=!!(lastBlank&&now-lastBlank.time<=interval&&touches(q,lastBlank.q,lastBlank.q,7)&&
                 !navPress&&!p&&!erasing&&!pending&&model.selected().length);
             lastBlank=null;
@@ -1608,7 +1781,9 @@ function overlay(app,screen,data,photos,session) {
             var elapsed=tap&&stamp&&tap.stamp?stamp-tap.stamp:tap?now-tap.time:Infinity;
             var same=!!(p&&tap&&tap.p===p);
             var paired=same&&elapsed>=0&&(elapsed<=interval||count===2);
-            if(!erasing&&!navPress&&p&&(paired||(!tap&&count===2&&p.folder&&!pending))){
+            // The top-right badge is a removal target, never a folder command.
+            if(badgeTarget(q))paired=false;
+            if(!erasing&&!navPress&&p&&(paired||(!tap&&count===2&&(p.folder||p.finderFolder)&&!p.hit&&!pending))){
                 if(pending&&pending.p===p)pending=null;
                 // AppKit timestamps describe the input even if the UI thread was late.
                 // Revert only this tap's own single-click action. Any other input
@@ -1643,7 +1818,9 @@ function overlay(app,screen,data,photos,session) {
                 // A selected folder can be removed immediately, like any file.
                 if(eraseTap||erasing||downItem.hit||!(downItem.folder||downItem.finderFolder||downItem.issue)){
                     if(downItem.hit)stageLog('tap-remove');
+                    var removedFolder=downItem.hit&&downItem.folder&&!eraseTap&&!erasing;
                     if(model.up(downPoint,eraseTap||erasing,downItem))queued=true;
+                    if(removedFolder)lastFolderTap={p:downItem,time:now,stamp:pressAt,committed:false};
                 }else{
                     model.cancelTap();
                     pending=lastFolderTap={p:downItem,q:downPoint,until:now+interval,time:now,stamp:pressAt,committed:false};
@@ -1688,6 +1865,7 @@ function overlay(app,screen,data,photos,session) {
         if(!menuError){
             try{
                 trail.begin();hover.hidden=true;hovering=null;
+                originPoint=orbitCenter(x,y,w,h);
                 orbit.show(x,y,list,clip.preview());
                 showMenuArrow();hud.hidden=true;
                 if(compatibility)say('只读预览    ·    已选 '+list.length+' 项    ·    点图标预览操作    ·    空格收起',now);
@@ -1744,7 +1922,12 @@ function overlay(app,screen,data,photos,session) {
         }
         closeMenu(true);hideCursorGroup();trail.begin();
         win.orderOut(null);
+        var preview=clip.preview();
         var reload=session.execute(intent,model.selected());
+        if(reload&&session.moved){
+            session.moved.start=originPoint;
+            session.moved.preview=preview&&preview.img;
+        }
         if(!reload){
             focus();
             last=Date.now();lostAt=0;previous=0;queued=true;
@@ -1796,17 +1979,25 @@ function overlay(app,screen,data,photos,session) {
             hint.stringValue=$('只读验证    ·    已选 '+set.length+' 项    ·    空格整理    ·    点勾减选    ·    ⌘⇧A 清空');
             hud.hidden=false;hintUntil=now+4200;dirty=true;return;
         }
-        hint.stringValue=$(erasing?'减选    ·    还选中 '+set.length+' 项    ·    松开 ⌥ 恢复收集':set.length?'已选 '+set.length+' 项    ·    ⌥ 减选    ·    空格或双击空白处整理    ·    ⌘Z 撤销':'回形针 0.4.8    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
+        hint.stringValue=$(erasing?'减选    ·    还选中 '+set.length+' 项    ·    松开 ⌥ 恢复收集':set.length?'已选 '+set.length+' 项    ·    ⌥ 减选    ·    空格或双击空白处整理    ·    ⌘Z 撤销':'回形针 0.4.9    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
         hud.hidden=false;hintUntil=now+3000;
         dirty=true;
     }
     try {
         focus();
         if(session&&session.initial())say(session.initial(),Date.now());
-        else if(compatibility)say('回形针 0.4.8 只读预览    ·    空格整理    ·    双击或 F 进入',Date.now());
+        else if(compatibility)say('回形针 0.4.9 只读预览    ·    空格整理    ·    双击或 F 进入',Date.now());
         console.log('目录 · 双击或按 F 进入 · Esc 返回');
         var pos=$.NSEvent.mouseLocation;
         update({x:pos.x,y:height-pos.y});
+        if(session&&session.moved){
+            var receipt=session.moved;session.moved=null;
+            try{
+                arrival=destinationTrail(root,receipt,data,w,h,left,top,art);
+                say('⌘Z 撤销本次移入    ·    继续划选收集文件',Date.now());
+            }
+            catch(noAnimation){stageLog('move-caption-only');}
+        }
         win.display;stageLog('desktop-ready');
         var hz=60;
         try{hz=Number(screen.maximumFramesPerSecond)||60;}catch(e){}
@@ -1827,6 +2018,9 @@ function overlay(app,screen,data,photos,session) {
             if(ev && !ev.isNil()){
                 var kind=Number(ev.type);
                 var flags=Number(ev.modifierFlags)||0;
+                if(arrival&&(kind===1||kind===10||kind===3)){
+                    arrival.hide();arrival=null;dirty=true;
+                }
                 if(kind===12||kind===10||kind===1||kind===2||kind===6||kind===5){
                     setErase((flags&(1<<19))!==0,now);
                 }
@@ -1981,6 +2175,7 @@ function overlay(app,screen,data,photos,session) {
                 }
                 var notice=model.notice();if(notice&&now>=diagnosticUntil)say(notice,now);
                 if(!hud.hidden && now>hintUntil){hud.hidden=true;dirty=true;}
+                if(arrival&&arrival.tick(now))dirty=true;
                 if(trail.draw(now))dirty=true;
                 if(minusUntil&&now>=minusUntil){minusUntil=0;refreshMinus(now);}
                 if(clip.animate(now))dirty=true;
@@ -2015,7 +2210,7 @@ function phaseThree(app,screen,photos,practice,control){
         initial:function(){return message;},
         execute:function(action,set){
             if(compatibility)return false;
-            var before=journal.length;
+            var before=journal.length;session.moved=null;
             try{
                 if(action==='undo'){
                     if(!journal.length)return false;
@@ -2028,8 +2223,12 @@ function phaseThree(app,screen,photos,practice,control){
                     var plan=askForBatch(fs,action,set);
                     if(!plan)return false;
                     recheck(set,snapshot(fs,width,height,true));
-                    commitBatch(fs,plan,journal);
-                    message=(action==='trash'?'已移到废纸篓':'已移入文件夹')+' '+set.length+' 项    ·    ⌘Z 撤销    ·    可继续收集';
+                    var completed=commitBatch(fs,plan,journal);
+                    if(action==='trash')message='已移到废纸篓 '+set.length+' 项    ·    ⌘Z 撤销';
+                    else{
+                        session.moved={id:completed.dirID,path:completed.dir,base:completed.base,count:completed.done.length};
+                        message='已移入「'+fileName(completed.dir).replace(/[\r\n\t]/g,' ')+'」 '+set.length+' 项    ·    ⌘Z 撤销';
+                    }
                 }
                 changed=true;return true;
             }catch(e){
@@ -2045,7 +2244,7 @@ function phaseThree(app,screen,photos,practice,control){
     };
     var folders=data.items.filter(function(it){return it.folder;}).length;
     var unknown=data.items.filter(function(it){return !it.id;});
-    console.log('Paperclip v0.4.8  ·  '+data.items.length+' 个图标  ·  '+folders+' 个文件夹  ·  '+unknown.length+' 项未识别  ·  双击或 ⌘↓ 进入');
+    console.log('Paperclip v0.4.9  ·  '+data.items.length+' 个图标  ·  '+folders+' 个文件夹  ·  '+unknown.length+' 项未识别  ·  双击或 ⌘↓ 进入');
     console.log('目录 · 访达标记 '+data.items.filter(function(t){return t.finderFolder;}).length+' · 可进入 '+folders+' · 未识别 '+unknown.length);
     if(unknown.length)console.log('📎 '+(unknown[0].issue||'无法核对项目，请检查终端的目录访问权限'));
     while(true){
@@ -2053,13 +2252,15 @@ function phaseThree(app,screen,photos,practice,control){
         var picked=overlay(app,screen,data,photos,session);
         if(picked&&picked.reload){
             // Finder may need a moment to assign positions after moves.
-            delay(.36);
+            if(!session.moved)delay(.25);
             for(var retry=0;retry<4;retry++){
                 try{
                     data=snapshot(fs,width,height,true);
-                    if(!data.items.some(function(p){return !p.id;}))break;
+                    var waitFolder=session.moved&&parentOf(session.moved.path)===session.moved.base&&
+                        !data.items.some(function(p){return p.id===session.moved.id;});
+                    if(!waitFolder&&!data.items.some(function(p){return !p.id;}))break;
                 }catch(e){if(retry===3)throw e;}
-                delay(.22);
+                if(retry<3)delay(.13);
             }
             continue;
         }
@@ -2094,7 +2295,7 @@ function menuController(){
 }
 function nativeMenu(control){
     ObjC.registerSubclass({
-        name:'PaperclipBarReceiver048',
+        name:'PaperclipBarReceiver049',
         superclass:'NSObject',
         methods:{
             'paperclipCommand:':{types:['void',['id']],implementation:function(sender){
@@ -2106,7 +2307,7 @@ function nativeMenu(control){
             'paperclipDispatch:':{types:['void',['id']],implementation:function(sender){appletStep();}}
         }
     });
-    var receiver=$.PaperclipBarReceiver048.alloc.init;
+    var receiver=$.PaperclipBarReceiver049.alloc.init;
     var bar=$.NSStatusBar.systemStatusBar,item=bar.statusItemWithLength(-1);
     try{
         var menu=$.NSMenu.alloc.init,button=item.button;
@@ -2143,7 +2344,7 @@ function startRound(app,photos,practice,control){
 }
 function roundHelp(app){
     app.activateIgnoringOtherApps(true);
-    inform('回形针  ·  0.4.8',
+    inform('回形针  ·  0.4.9',
         '启动后直接收集。结束后点程序坞里的回形针 App 可再次收集。\n\n按住划过文件，单击可选中或取消。双击未选中的文件夹或指向后按 F 进入，Esc 返回。\n\n按住 ⌥ 划过可减选，松开继续收集。⌘⇧A 清空所有目录的选区，⌘Z 撤销上一步。\n\n空格展开整理控件。确认整理会移动真实文件，结束本轮后撤销记录清空。\n\n在桌面按 Esc 保留桌面选区。右键放弃待选项，已完成的移动会保留。两种方式都会回到菜单栏。');
 }
 function dispatchMenu(app,control,ui,photos){
@@ -2167,7 +2368,7 @@ function dispatchMenu(app,control,ui,photos){
 function runInMenu(app,photos){
     var control=menuController(),ui=nativeMenu(control);
     try{
-        console.log('📎 回形针 0.4.8 已就绪。点右上角「回形针」→「开始收集」。关闭临时版请选「退出回形针」。');
+        console.log('📎 回形针 0.4.9 已就绪。点右上角「回形针」→「开始收集」。关闭临时版请选「退出回形针」。');
         while(!control.closed()){
             var pool=$.NSAutoreleasePool.alloc.init;
             try{
@@ -2227,7 +2428,7 @@ function run(argv){
         return runInMenu(app,argv.indexOf('icons')<0);
     }catch(e){
         var failure='未能启动回形针 · '+String(e.message||e)+(e.line?'  第 '+e.line+' 行':'');
-        try{app.activateIgnoringOtherApps(true);inform('回形针 0.4.8',failure);}catch(ignore){}
+        try{app.activateIgnoringOtherApps(true);inform('回形针 0.4.9',failure);}catch(ignore){}
         if(typeof PAPERCLIP_APP!=='undefined'&&PAPERCLIP_APP)app.terminate(null);
         return failure;
     }

@@ -344,6 +344,7 @@ function nativeStub(){
   assert.deepEqual(pickedPaths[3],['/Desk/A']);
   for(const route of [
     [[1,120,50,1,false,0,false,'',1],[2,120,50,1],[-2],[1,138,50,1,false,0,false,'',1.23],[2,138,50]],
+    [...click(120,50),[-2],...click(120,50),...click(120,50)],
     [...click(120,50),[-2],[1,120,50,2],[2,120,50,2]],
     [...click(100,50),...click(139,50)],
     [...click(120,50),[1,120,50,2]],
