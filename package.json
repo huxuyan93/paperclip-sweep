@@ -1,11 +1,11 @@
 {
   "name": "paperclip-sweep",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "private": true,
   "description": "Path selection and batch filing for the macOS desktop",
   "scripts": {
     "build": "node tools/build.cjs",
-    "test": "node tools/check.cjs && node tools/organize-check.cjs && node tools/menu-check.cjs && node tools/review-check.cjs"
+    "test": "node tools/check.cjs && node tools/organize-check.cjs && node tools/menu-check.cjs && node tools/review-check.cjs && node tools/feedback-check.cjs"
   },
   "devDependencies": {
     "@napi-rs/canvas": "0.1.100"
