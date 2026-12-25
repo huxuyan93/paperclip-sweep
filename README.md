@@ -4,7 +4,7 @@
 <h1 align="center">Paperclip Sweep · 回形针</h1>
 <p align="center"><strong>从桌面一路选到子文件夹，按空格一起整理。</strong></p>
 <p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg">下载 Mac 版 · 0.4.9 Beta R2（DMG）</a></strong> &nbsp; · &nbsp; <a href="#安装与试用">首次打开</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
-<p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次打开可能需要手动确认</sub></p>
+<p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次启动可能被拦截 · <a href="#首次打开被拦截">看到「无法检查」？</a></sub></p>
 
 <p align="center">
   <img src="assets/sweep.gif" width="880" alt="沿曲线选中桌面文件，点掉行程单，保留 3 张照片。双击进入相机导入添加 1 张，再进入第二天添加 2 张。在子文件夹按空格，把 6 张照片一起移入旅行照片。">
@@ -30,11 +30,18 @@
 2. **把 Paperclip 拖到 Applications（应用程序）。** 如果旧版正在收集，先从菜单栏退出。已有同名应用时先核对版本，别直接覆盖。可以把镜像里的「回形针练习」复制到桌面，避免覆盖同名文件夹。
 3. **推出磁盘映像，从「应用程序」打开 Paperclip。** 按提示允许访问访达和桌面。看到回形针光标就能划选。只有菜单栏图标时，点「开始收集」。
 
-> **首次打开提示「Apple 无法验证」？** 这个 Beta 使用临时签名，未经 Apple 开发者 ID 签名及公证。点「完成」，先核对[发布页的来源和校验值](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)。只有确认可信且文件未被修改时，才前往「系统设置 → 隐私与安全性」，找到 **Paperclip** 旁的「仍要打开」，按系统提示确认。若提示的是 `Install.command`，说明打开了脚本包，请改用上面的 DMG。
->
-> 如系统报告有害、损坏，或单位设备不允许打开，请停止安装。不要关闭系统安全保护。[Apple 官方说明](https://support.apple.com/zh-cn/102445)
-
 **试一下**　先用单屏并关闭桌面叠放。试着划过练习文件，松手按空格，按 Esc 收起，右键结束本轮。确认整理会移动真实文件，请先用副本。
+
+### 首次打开被拦截
+
+> **「无法打开 Paperclip，因为 Apple 无法检查其是否包含恶意软件」**
+> 此版本只有临时签名，未经 Apple 公证。看到「此软件需要更新」也可能是同一条提示。重新下载相同版本不会改变签名状态。
+
+1. 点「好」或「完成」。确认打开的是「应用程序」里的 **Paperclip**。若提示的是 `Install.command`，请停止运行脚本，改用上面的 DMG。
+2. 先核对[发布来源](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)与[文件校验值](INSTALL-AI.md#核对目标和来源)。校验一致只说明文件与发布版本相符。若不确定是否信任，请不要打开，可以先[看演示](assets/sweep.mp4)。
+3. 仅在确认可信、文件未被修改且愿意为这份应用单独授权时，打开 **系统设置 → 隐私与安全性 → 安全性**，找到 Paperclip 旁的「仍要打开」，按提示确认。按钮通常在尝试打开后一小时内可用。超过一小时可从「应用程序」重新打开一次，再回到设置查看。
+
+**若提示软件有害、已损坏、被移入废纸篓或受管理员限制，请停止安装。** 不要关闭系统安全保护。公司管理的设备请联系管理员。[Apple 官方说明](https://support.apple.com/zh-cn/102445)
 
 ### 让 AI 帮我安装
 
@@ -93,7 +100,7 @@ npm run build
 npm test
 ```
 
-[Mac 测试清单](docs/MAC-TESTS.md) · [反馈问题](https://github.com/huxuyan93/paperclip-sweep/issues/new)
+[维护者签名与公证指南](RELEASE-MAC.md) · [Mac 测试清单](docs/MAC-TESTS.md) · [反馈问题](https://github.com/huxuyan93/paperclip-sweep/issues/new)
 
 提交问题时请附版本号和操作步骤，并遮盖截图、日志中的文件名和个人路径。
 
