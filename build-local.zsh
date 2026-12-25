@@ -2,6 +2,12 @@
 # Build a new per-user app from verified source. Do not overwrite another copy.
 set -e
 set -o pipefail
+# Resolve relative to the build script, including when launched by Finder.
+icon="${0:A:h}/assets/Paperclip.icns"
+if [[ ! -s "$icon" ]]; then
+    print -u2 '缺少应用图标，请完整解压包含 assets 的安装包。'
+    exit 1
+fi
 base="$HOME/Applications"
 name="Paperclip 0.4.9.app"
 dst="$base/$name"
@@ -20,6 +26,8 @@ plist="$app/Contents/Info.plist"
 /usr/bin/plutil -replace LSUIElement -bool NO "$plist"
 /usr/bin/plutil -replace CFBundleShortVersionString -string "0.4.9" "$plist"
 /usr/bin/plutil -replace CFBundleVersion -string "49" "$plist"
+/bin/cp "$icon" "$app/Contents/Resources/applet.icns"
+/usr/bin/plutil -replace CFBundleIconFile -string "applet.icns" "$plist"
 /usr/bin/codesign --force --sign - "$app"
 /usr/bin/codesign --verify "$app"
 /bin/mv -n "$app" "$base/"
