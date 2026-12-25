@@ -3,7 +3,8 @@
 </p>
 <h1 align="center">Paperclip Sweep · 回形针</h1>
 <p align="center"><strong>从桌面一路选到子文件夹，按空格一起整理。</strong></p>
-<p align="center">macOS &nbsp; · &nbsp; <a href="https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta">下载 0.4.9 Beta</a> &nbsp; · &nbsp; <a href="#安装与试用">安装与试用</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
+<p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg">下载 Mac 版 · 0.4.9 Beta（DMG）</a></strong> &nbsp; · &nbsp; <a href="#安装与试用">首次打开</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
+<p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次打开可能需要手动确认</sub></p>
 
 <p align="center">
   <img src="assets/sweep.gif" width="880" alt="沿曲线选中桌面文件，点掉行程单，保留 3 张照片。双击进入相机导入添加 1 张，再进入第二天添加 2 张。在子文件夹按空格，把 6 张照片一起移入旅行照片。">
@@ -19,32 +20,38 @@
 3. **进文件夹接着选。** 双击未选中的文件夹，之前选中的文件会保留。再双击子文件夹，继续划选。
 4. **在子文件夹按空格整理。** 不用回桌面，直接在鼠标旁选择新建文件夹、移入已有文件夹或移到废纸篓。核对名称、目标位置和清单，确认后才会移动文件。
 
-> **第一次试用建议用副本。** 从桌面划选开始。安装版会操作真实文件，想只看效果可以用下面的只读模式。
+> **第一次试用建议用副本。** 从桌面划选开始。安装版会操作真实文件，想只看效果，可展开「开发者选项」了解源码只读模式。
 
 ## 安装与试用
 
-1. [打开 0.4.9 Beta 下载页](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)，下载 ZIP 并完整解压。如果旧版仍在运行，请先退出。
-2. 查看脚本后，双击 `Install.command`。安装完成会自动开始收集。首次运行时，按系统提示允许访问访达和桌面。
-3. 将包内的「回形针练习」复制到桌面，试一次划选。已有同名文件夹时请保留原文件，换个名字再复制。
+1. **[下载 Mac 版 DMG](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg)**，双击打开。普通安装不需要 ZIP、终端或 `Install.command`。
+2. **把 Paperclip 拖到 Applications（应用程序）。** 如果旧版正在收集，先从菜单栏退出。已有同名应用时先核对版本，别直接覆盖。可以把镜像里的「回形针练习」复制到桌面，避免覆盖同名文件夹。
+3. **推出磁盘映像，从「应用程序」打开 Paperclip。** 按提示允许访问访达和桌面。看到回形针光标就能划选。只有菜单栏图标时，点「开始收集」。
+
+> **首次打开提示「Apple 无法验证」？** 这个 Beta 使用临时签名，未经 Apple 开发者 ID 签名及公证。点「完成」，先核对[发布页的来源和校验值](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)。只有确认可信且文件未被修改时，才前往「系统设置 → 隐私与安全性」，找到 **Paperclip** 旁的「仍要打开」，按系统提示确认。若提示的是 `Install.command`，说明打开了脚本包，请改用上面的 DMG。
+>
+> 如系统报告有害、损坏，或单位设备不允许打开，请停止安装。不要关闭系统安全保护。[Apple 官方说明](https://support.apple.com/zh-cn/102445)
+
+**试一下**　先用单屏并关闭桌面叠放。试着划过练习文件，松手按空格，按 Esc 收起，右键结束本轮。确认整理会移动真实文件，请先用副本。
+
+### 让 AI 帮我安装
+
+把下面这句话复制给能操作你这台 Mac 的 AI。只有网页访问权限的助手可以提供下载链接，无法代装。
+
+```text
+请在这台 Mac 上安装回形针 Paperclip Sweep 0.4.9 Beta 并启动，按 https://github.com/huxuyan93/paperclip-sweep/blob/main/INSTALL-AI.md 核对 DMG 和安装结果。保留已有应用和文件。遇到系统批准或隐私授权请停下让我操作。
+```
+
+[AI 安装步骤与 SHA-256 校验](INSTALL-AI.md) · [发布记录与源码](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)
 
 <details>
-<summary>先试只读模式，或用终端安装</summary>
+<summary>开发者选项 · 用源码试用只读模式</summary>
 
-在解压目录里打开终端。也可以输入 `cd `（末尾留一个空格），把解压后的文件夹拖进终端，按回车。
-
-**只读试用**　回形针只预览整理操作。按右键结束本轮。
+从发布页下载源码 ZIP，完整解压并检查源码。退出已运行的回形针，在包含 `Paperclip.js` 的文件夹内打开终端，运行以下命令。只读模式仅预览整理操作，右键结束本轮。
 
 ```sh
 /usr/bin/osascript -l JavaScript Paperclip.js compat once
 ```
-
-**安装完整版**　先查看脚本，再在同一目录运行以下命令。
-
-```sh
-/bin/zsh -f Install.command
-```
-
-应用会装在 `~/Applications`，不覆盖同名版本。使用本机临时签名，尚未公证。请勿关闭系统安全保护。要卸载，请先从菜单栏退出应用，再将该应用移到废纸篓。
 
 </details>
 
