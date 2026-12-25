@@ -80,7 +80,7 @@ codesign --force "${signer[@]}" --options runtime --entitlements "$tmp/rights.pl
 codesign --verify --strict --deep --verbose=2 "$app"
 codesign -dv --verbose=4 "$app" 2>"$tmp/signature"
 grep -E 'flags=.*runtime' "$tmp/signature"
-codesign -d --entitlements - "$app" >"$tmp/check.plist"
+codesign -d --entitlements - --xml "$app" >"$tmp/check.plist"
 plutil -lint "$tmp/check.plist"
 [[ $(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.automation.apple-events' "$tmp/check.plist") == true ]]
 if (( release )); then
