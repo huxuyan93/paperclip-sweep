@@ -1,0 +1,101 @@
+name: Build Paperclip for Mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mac-beta.yml']
+
+# Build only. Publishing to Releases remains a separate, reviewed step.
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Check the 0.4.9 payload and run isolated tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(node -p "require('./package.json').version")" = 0.4.9
+          shasum -a 256 -c <<'SUMS'
+          ebd2d0f2f16aad3802173cdeae1a432eee7de18faef73977ae957aa938cd6f4a  Paperclip.js
+          508cb1551ee9370bae148013127452af58f10cfb73b12d8c1242f443cfca9403  assets/Paperclip.icns
+          SUMS
+          export TMPDIR="$(cd "$RUNNER_TEMP" && pwd -P)"
+          npm test
+      - name: Compile a stay-open applet and verify both CPU architectures
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p image dist
+          app="$PWD/image/Paperclip.app"
+          { echo 'var PAPERCLIP_APP=true;'; cat Paperclip.js; } | /usr/bin/osacompile -s -l JavaScript -o "$app"
+          plist="$app/Contents/Info.plist"
+          setkey() { /usr/bin/plutil -replace "$1" -string "$2" "$plist"; }
+          setkey CFBundleIdentifier com.huxuyan93.paperclip-sweep
+          setkey CFBundleName Paperclip
+          setkey CFBundleDisplayName Paperclip
+          setkey CFBundleShortVersionString 0.4.9
+          setkey CFBundleVersion 49
+          setkey NSAppleEventsUsageDescription '回形针通过访达读取桌面图标，在结束收集时同步选区。'
+          setkey NSDesktopFolderUsageDescription '读取桌面文件，执行你确认的移动或移到废纸篓操作。'
+          /usr/bin/plutil -replace LSUIElement -bool NO "$plist"
+          cp assets/Paperclip.icns "$app/Contents/Resources/applet.icns"
+          setkey CFBundleIconFile applet.icns
+          plutil -lint "$plist"
+          test -s "$app/Contents/Resources/Scripts/main.scpt"
+          exe="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
+          test -x "$exe"
+          lipo -archs "$exe"
+          lipo -verify_arch arm64 x86_64 "$exe"
+          codesign --force --sign - "$app"
+          codesign --verify --strict --deep --verbose=2 "$app"
+          codesign -dv --verbose=2 "$app"
+      - name: Build, mount and check a read-only disk image
+        shell: bash
+        run: |
+          set -euo pipefail
+          ln -s /Applications image/Applications
+          ditto 回形针练习 image/回形针练习
+          cat > image/安装与试用.txt <<'HELP'
+          回形针 Paperclip 0.4.9 Beta
+
+          1. 退出正在运行的旧版。将 Paperclip 拖到 Applications，如需练习，先把「回形针练习」复制到桌面。
+          2. 确认复制完成，推出磁盘映像，从「应用程序」打开 Paperclip。此测试版使用临时签名，未获 Apple 公证。
+             若提示 Apple 无法验证，先核对 GitHub 发布页来源与 SHA-256 校验值。
+             确认可信后，前往「系统设置 → 隐私与安全性」，在 Paperclip 旁点「仍要打开」。
+             如提示软件有害、损坏或设备限制，请停止安装。请勿关闭安全保护。
+          3. 首次使用时，按提示允许控制访达及访问桌面。请先使用单屏，关闭桌面叠放。
+             练习时请勿覆盖同名文件夹。
+             按住鼠标划选，双击文件夹继续选，空格整理，右键结束收集。
+             确认整理会操作真实文件，试用时请用副本。
+          https://github.com/huxuyan93/paperclip-sweep
+          HELP
+          cd dist
+          dmg=Paperclip-0.4.9-macOS.dmg
+          hdiutil create -volname 'Paperclip 0.4.9' -fs HFS+ -srcfolder ../image -format UDZO "$dmg"
+          hdiutil verify "$dmg"
+          mount="$RUNNER_TEMP/pc-mount"
+          mkdir -p "$mount"
+          hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg"
+          trap 'hdiutil detach "$mount"' EXIT
+          test "$(readlink "$mount/Applications")" = /Applications
+          test -f "$mount/回形针练习/01 行程.txt"
+          test -s "$mount/安装与试用.txt"
+          ditto "$mount/Paperclip.app" "$RUNNER_TEMP/Paperclip.app"
+          codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Paperclip.app"
+          cmp ../assets/Paperclip.icns "$RUNNER_TEMP/Paperclip.app/Contents/Resources/applet.icns"
+          shasum -a 256 "$dmg" | tee "$dmg.sha256"
+          shasum -a 256 -c "$dmg.sha256"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: Paperclip-Mac-Beta
+          path: dist/
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
