@@ -23,11 +23,43 @@ jobs:
           set -euo pipefail
           test "$(node -p "require('./package.json').version")" = 0.4.9
           shasum -a 256 -c <<'SUMS'
-          ebd2d0f2f16aad3802173cdeae1a432eee7de18faef73977ae957aa938cd6f4a  Paperclip.js
+          33f3beb6a6e83395575d016dc09517f97c85889bcc28b4d1efaf60e93d02f45b  Paperclip.js
           508cb1551ee9370bae148013127452af58f10cfb73b12d8c1242f443cfca9403  assets/Paperclip.icns
           SUMS
           export TMPDIR="$(cd "$RUNNER_TEMP" && pwd -P)"
           npm test
+      - name: Verify native folder labels in AppKit without opening Finder
+        shell: bash
+        run: |
+          set -euo pipefail
+          probe="$RUNNER_TEMP/folder.js"
+          sed 's/^function run(argv){/function originalRun(argv){/' Paperclip.js > "$probe"
+          grep -q '^function originalRun(argv)' "$probe"
+          cat >> "$probe" <<'JXA'
+
+          function run(args) {
+            ObjC.import('Cocoa');
+            var app=$.NSApplication.sharedApplication;
+            var expected=args[0]==='x86_64'?2:1;
+            var root=$.NSView.alloc.initWithFrame(area(0,0,900,700));
+            var createLabel=label, checked=0;
+            label=function(parent,rect,size,bold){
+              var field=createLabel(parent,rect,size,bold);
+              if(Number(field.alignment)!==expected)throw Error('Wrong center alignment');
+              checked++;
+              return field;
+            };
+            var page={x:94,y:76,left:0,top:0,w:712,h:548,folder:{path:'/回形针练习'},
+              page:1,pages:1,total:3,items:['01 行程.txt','02 海岸.txt','素材'].map(function(name,i){
+                return {x:170+i*112,y:174,path:'/'+name,folder:i===2,id:i+1};
+              })};
+            compatibility=true;
+            folderSurface(root,page,900,700);
+            if(checked!==7||Number($.NSTextAlignmentRight)!==3-expected)throw Error('Check folder labels');
+            return 'AppKit '+args[0]+' verified '+checked+' folder labels';
+          }
+          JXA
+          /usr/bin/osascript -l JavaScript "$probe" "$(uname -m)"
       - name: Compile a stay-open applet and verify both CPU architectures
         shell: bash
         run: |
@@ -41,7 +73,7 @@ jobs:
           setkey CFBundleName Paperclip
           setkey CFBundleDisplayName Paperclip
           setkey CFBundleShortVersionString 0.4.9
-          setkey CFBundleVersion 49
+          setkey CFBundleVersion 50
           setkey NSAppleEventsUsageDescription '回形针通过访达读取桌面图标，在结束收集时同步选区。'
           setkey NSDesktopFolderUsageDescription '读取桌面文件，执行你确认的移动或移到废纸篓操作。'
           /usr/bin/plutil -replace LSUIElement -bool NO "$plist"
@@ -63,7 +95,7 @@ jobs:
           ln -s /Applications image/Applications
           ditto 回形针练习 image/回形针练习
           cat > image/安装与试用.txt <<'HELP'
-          回形针 Paperclip 0.4.9 Beta
+          回形针 Paperclip 0.4.9 Beta R2
 
           1. 退出正在运行的旧版。将 Paperclip 拖到 Applications，如需练习，先把「回形针练习」复制到桌面。
           2. 确认复制完成，推出磁盘映像，从「应用程序」打开 Paperclip。此测试版使用临时签名，未获 Apple 公证。
@@ -77,8 +109,8 @@ jobs:
           https://github.com/huxuyan93/paperclip-sweep
           HELP
           cd dist
-          dmg=Paperclip-0.4.9-macOS.dmg
-          hdiutil create -volname 'Paperclip 0.4.9' -fs HFS+ -srcfolder ../image -format UDZO "$dmg"
+          dmg=Paperclip-0.4.9-r2-macOS.dmg
+          hdiutil create -volname 'Paperclip 0.4.9 R2' -fs HFS+ -srcfolder ../image -format UDZO "$dmg"
           hdiutil verify "$dmg"
           mount="$RUNNER_TEMP/pc-mount"
           mkdir -p "$mount"
