@@ -3,8 +3,9 @@
 </p>
 <h1 align="center">Paperclip Sweep · 回形针</h1>
 <p align="center"><strong>从桌面一路选到子文件夹，按空格一起整理。</strong></p>
-<p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg">下载 Mac 版 · 0.4.9 Beta R2（DMG）</a></strong> &nbsp; · &nbsp; <a href="#安装与试用">首次打开</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
-<p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次启动可能被拦截 · <a href="#首次打开被拦截">看到「无法检查」？</a></sub></p>
+<p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-guide-macOS.dmg">下载 Mac 版 · 0.4.9 Beta R2（DMG）</a></strong> &nbsp; · &nbsp; <a href="https://paperclip-start.huxuyan93.chatgpt.site/#install">图解安装</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
+<p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次启动可能被拦截</sub></p>
+<p align="center"><strong>打不开 Paperclip？ <a href="https://paperclip-start.huxuyan93.chatgpt.site/#open">查看图示，前往 Mac 设置</a></strong> &nbsp; · &nbsp; <a href="https://paperclip-start.huxuyan93.chatgpt.site/#access">已打开，无法选择文件</a></p>
 
 <p align="center">
   <img src="assets/sweep.gif" width="880" alt="沿曲线选中桌面文件，点掉行程单，保留 3 张照片。双击进入相机导入添加 1 张，再进入第二天添加 2 张。在子文件夹按空格，把 6 张照片一起移入旅行照片。">
@@ -26,13 +27,15 @@
 
 **已安装旧版？** R2 修复了文件夹标题、文件名和操作提示偏右的问题。先退出旧版，再安装下方的 R2。开始收集时，底部会显示「回形针 0.4.9 R2」。
 
-1. **[下载 Mac 版 DMG](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg)**，双击打开。普通安装不需要 ZIP、终端或 `Install.command`。
+1. **[下载 Mac 版 DMG](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-guide-macOS.dmg)**，双击打开。普通安装不需要 ZIP、终端或 `Install.command`。
 2. **把 Paperclip 拖到 Applications（应用程序）。** 如果旧版正在收集，先从菜单栏退出。已有同名应用时先核对版本，别直接覆盖。可以把镜像里的「回形针练习」复制到桌面，避免覆盖同名文件夹。
-3. **推出磁盘映像，从「应用程序」打开 Paperclip。** 按提示允许访问访达和桌面。看到回形针光标就能划选。只有菜单栏图标时，点「开始收集」。
+3. **从「应用程序」打开 Paperclip。** 如果打不开，双击镜像里的「00 打不开？双击这里.html」，或[直接查看引导](https://paperclip-start.huxuyan93.chatgpt.site/#open)。用完后推出镜像。启动后按需授权[访达与桌面](https://paperclip-start.huxuyan93.chatgpt.site/#access)。看到回形针光标就能划选。只有菜单栏图标时，点「开始收集」。
 
 **试一下**　先用单屏并关闭桌面叠放。试着划过练习文件，松手按空格，按 Esc 收起，右键结束本轮。确认整理会移动真实文件，请先用副本。
 
 ### 首次打开被拦截
+
+**[打开图解引导，跳转至 Mac「隐私与安全性」](https://paperclip-start.huxuyan93.chatgpt.site/#open)** · 已安装 R2 的用户无需重装。按钮仅尝试打开系统设置，授权由你决定。
 
 > **「无法打开 Paperclip，因为 Apple 无法检查其是否包含恶意软件」**
 > 此版本只有临时签名，未经 Apple 公证。看到「此软件需要更新」也可能是同一条提示。重新下载相同版本不会改变签名状态。
