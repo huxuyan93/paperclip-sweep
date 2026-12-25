@@ -1,28 +1,29 @@
 # 在 Mac 上安装回形针
 
-适用于用户已请求安装的 Mac 本机。公开版为 **0.4.9 Beta**，同时包含 Apple 芯片和 Intel 架构。这个版本只有临时签名，**未经 Apple 开发者 ID 签名或公证**。校验值用于比对文件，无法替代 Apple 公证。
+适用于用户已请求安装的 Mac 本机。公开版为 **0.4.9 Beta R2**，同时包含 Apple 芯片和 Intel 架构。这个版本只有临时签名，**未经 Apple 开发者 ID 签名或公证**。校验值用于比对文件，无法替代 Apple 公证。
 
 ## 核对目标和来源
 
-- 先确认能操作用户的目标 Mac。不要把远端工作区、浏览器的下载目录当成用户的应用程序目录。没有本机访问权时，给出[下载链接](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg)和[手动安装步骤](https://github.com/huxuyan93/paperclip-sweep#安装与试用)，注明尚未安装。
-- [原始发布页](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta) · [下载 Paperclip-0.4.9-macOS.dmg](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg) · [构建检查](https://github.com/huxuyan93/paperclip-sweep/actions/runs/51716368969)
+- 先确认能操作用户的目标 Mac。不要把远端工作区、浏览器的下载目录当成用户的应用程序目录。没有本机访问权时，给出[下载链接](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg)和[手动安装步骤](https://github.com/huxuyan93/paperclip-sweep#安装与试用)，注明尚未安装。
+- [原始发布页](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta) · [下载 Paperclip-0.4.9-r2-macOS.dmg](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg) · [构建检查](https://github.com/huxuyan93/paperclip-sweep/actions/runs/51732282494)
 - 只下载这个 DMG。不要用 Latest 推断预发布版本，不要选源码 ZIP 或运行安装脚本。优先用系统浏览器下载，保留下载文件的安全属性。
-- SHA-256 为 `b2ac67d5d844c4b788a2b4e9ba7450c1a919564a96a8e552b9184f804ae22ff6`。对本机实际下载的文件运行以下只读检查，示例路径按实际文件名调整。若来源、摘要或磁盘映像校验不符，立即停止。
+- SHA-256 为 `f29880d669be9a6e681d20daa98853d2063bc24ac7a8e19f446a645a3f0fc052`。对本机实际下载的文件运行以下只读检查，示例路径按实际文件名调整。若来源、摘要或磁盘映像校验不符，立即停止。
 
 ```sh
-dmg="$HOME/Downloads/Paperclip-0.4.9-macOS.dmg"
-printf '%s  %s\n' 'b2ac67d5d844c4b788a2b4e9ba7450c1a919564a96a8e552b9184f804ae22ff6' "$dmg" | /usr/bin/shasum -a 256 -c - && /usr/bin/hdiutil verify "$dmg"
+dmg="$HOME/Downloads/Paperclip-0.4.9-r2-macOS.dmg"
+printf '%s  %s\n' 'f29880d669be9a6e681d20daa98853d2063bc24ac7a8e19f446a645a3f0fc052' "$dmg" | /usr/bin/shasum -a 256 -c - && /usr/bin/hdiutil verify "$dmg"
 ```
 
 ## 安装与启动
 
-1. 在访达查看 `/Applications` 和 `~/Applications`。若同一份应用已经正确安装，跳到启动步骤。若有同名文件、不同版本、正在运行的旧版或其他来源的应用，先告知用户，保留原件和进行中的操作，不自动退出、删除、降级或替换。
+1. 在访达查看 `/Applications` 和 `~/Applications`。核对版本和构建号，旧版 0.4.9（49）仍有文字偏移问题。若同一份 R2（50）已经正确安装，跳到启动步骤。若有同名文件、不同版本、正在运行的旧版或其他来源的应用，先告知用户，保留原件和进行中的操作，不自动退出、删除、降级或替换。
 2. 用访达打开校验过的 DMG，将其中的 `Paperclip.app` 拖到「应用程序」。若没有写入权限，可用个人「应用程序」目录。无需提升权限。完成后推出本次打开的磁盘映像。不要直接启动映像里的应用，不要改动用户桌面。
-3. 对安装到本机的副本检查以下三项。若装在个人目录，替换第一行路径。版本应为 `0.4.9`，标识应为 `com.huxuyan93.paperclip-sweep`，签名完整性验证应通过。如不符合，请停止并报告。
+3. 对安装到本机的副本检查以下四项。若装在个人目录，替换第一行路径。版本应为 `0.4.9`，构建号应为 `50`，标识应为 `com.huxuyan93.paperclip-sweep`，签名完整性验证应通过。如不符合，请停止并报告。
 
 ```sh
 app="/Applications/Paperclip.app"
 /usr/bin/plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist"
+/usr/bin/plutil -extract CFBundleVersion raw "$app/Contents/Info.plist"
 /usr/bin/plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
 ```

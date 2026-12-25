@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">Paperclip Sweep · 回形针</h1>
 <p align="center"><strong>从桌面一路选到子文件夹，按空格一起整理。</strong></p>
-<p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg">下载 Mac 版 · 0.4.9 Beta（DMG）</a></strong> &nbsp; · &nbsp; <a href="#安装与试用">首次打开</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
+<p align="center"><strong><a href="https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg">下载 Mac 版 · 0.4.9 Beta R2（DMG）</a></strong> &nbsp; · &nbsp; <a href="#安装与试用">首次打开</a> &nbsp; · &nbsp; <a href="#让-ai-帮我安装">让 AI 帮我安装</a> &nbsp; · &nbsp; <a href="#快捷键">快捷键</a></p>
 <p align="center"><sub>Apple 芯片与 Intel · 下载后拖到「应用程序」 · 测试版未经 Apple 公证，首次打开可能需要手动确认</sub></p>
 
 <p align="center">
@@ -24,7 +24,9 @@
 
 ## 安装与试用
 
-1. **[下载 Mac 版 DMG](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-macOS.dmg)**，双击打开。普通安装不需要 ZIP、终端或 `Install.command`。
+**已安装旧版？** R2 修复了文件夹标题、文件名和操作提示偏右的问题。先退出旧版，再安装下方的 R2。开始收集时，底部会显示「回形针 0.4.9 R2」。
+
+1. **[下载 Mac 版 DMG](https://github.com/huxuyan93/paperclip-sweep/releases/download/v0.4.9-beta/Paperclip-0.4.9-r2-macOS.dmg)**，双击打开。普通安装不需要 ZIP、终端或 `Install.command`。
 2. **把 Paperclip 拖到 Applications（应用程序）。** 如果旧版正在收集，先从菜单栏退出。已有同名应用时先核对版本，别直接覆盖。可以把镜像里的「回形针练习」复制到桌面，避免覆盖同名文件夹。
 3. **推出磁盘映像，从「应用程序」打开 Paperclip。** 按提示允许访问访达和桌面。看到回形针光标就能划选。只有菜单栏图标时，点「开始收集」。
 
@@ -39,7 +41,7 @@
 把下面这句话复制给能操作你这台 Mac 的 AI。只有网页访问权限的助手可以提供下载链接，无法代装。
 
 ```text
-请在这台 Mac 上安装回形针 Paperclip Sweep 0.4.9 Beta 并启动，按 https://github.com/huxuyan93/paperclip-sweep/blob/main/INSTALL-AI.md 核对 DMG 和安装结果。保留已有应用和文件。遇到系统批准或隐私授权请停下让我操作。
+请在这台 Mac 上安装回形针 Paperclip Sweep 0.4.9 Beta R2 并启动，按 https://github.com/huxuyan93/paperclip-sweep/blob/main/INSTALL-AI.md 核对 DMG 和安装结果。保留已有应用和文件。遇到系统批准或隐私授权请停下让我操作。
 ```
 
 [AI 安装步骤与 SHA-256 校验](INSTALL-AI.md) · [发布记录与源码](https://github.com/huxuyan93/paperclip-sweep/releases/tag/v0.4.9-beta)
