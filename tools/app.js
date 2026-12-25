@@ -1,4 +1,4 @@
-// Paperclip v0.4.9 • macOS JXA • selection and confirmed desktop organization.
+// Paperclip v0.4.9 R2 • macOS JXA • selection and confirmed desktop organization.
 // No background listeners or network. Optional photos mode reads small local images.
 // Finder returns desktop positions in screen coordinates. AppKit uses bottom-left.
 // Log stage codes only, never file names or key streams. The launcher
@@ -327,7 +327,8 @@ function container(parent,frame) {
 function label(parent,frame,size,weight) {
     var t=$.NSTextField.alloc.initWithFrame(frame);
     t.editable=false;t.selectable=false;t.bordered=false;t.drawsBackground=false;
-    t.alignment=1;t.textColor=$.NSColor.whiteColor;
+    // AppKit swaps the numeric values for center and right on x86_64 (including Rosetta).
+    t.alignment=$.NSTextAlignmentCenter;t.textColor=$.NSColor.whiteColor;
     t.font=weight?$.NSFont.boldSystemFontOfSize(size):$.NSFont.systemFontOfSize(size);
     parent.addSubview(t);return t;
 }
@@ -817,6 +818,8 @@ function folderSurface(host,page,w,h){
     function textAt(s,x,y,width,size,weight){
         var v=label(panel,area(x,H-y-21,width,21),size,weight);
         v.textColor=weight?rgba(.10,.11,.13,1):rgba(.26,.28,.31,1);
+        v.cell.usesSingleLineMode=true;
+        v.cell.lineBreakMode=5; // Truncate in the middle using actual glyph widths.
         v.stringValue=$(s);return v;
     }
     function nav(s,x,y){
@@ -826,7 +829,7 @@ function folderSurface(host,page,w,h){
     nav('‹  返回',16,13);
     var title=textAt(fileName(page.folder.path),98,17,W-196,15,true);
     if(!compatibility)title.toolTip=$(displayPath(page.folder));
-    textAt(page.total+' 项',W-88,18,72,12,false);
+    textAt(page.total+' 项',W-90,18,72,12,false).alignment=$.NSTextAlignmentRight;
     box(panel,area(18,H-53,W-36,1),0,rgba(0,0,0,0),rgba(0,0,0,.08),0);
     if(!page.total)textAt('没有可见项目',20,H/2-8,W-40,14,false);
     page.items.forEach(function(it){
@@ -834,10 +837,9 @@ function folderSurface(host,page,w,h){
         var icon=picture(panel,area(px-27,H-py-27,54,54),true);
         if(compatibility||!it.id||it.folder)icon.image=fallbackIcon(it);
         else {try{icon.image=fileArt(it,false).img;}catch(badIcon){icon.image=fallbackIcon(it);}}
-        var name=fileName(it.path),caption=Array.from(name);
-        if(caption.length>13)name=caption.slice(0,7).join('')+'…'+caption.slice(-4).join('');
+        var name=fileName(it.path).replace(/[\r\n\t]/g,' ');
         var t=textAt(name,px-54,py+34,108,12,false);
-        if(!compatibility&&caption.length>13)t.toolTip=$(fileName(it.path));
+        if(!compatibility)t.toolTip=$(name);
         if(!it.id){icon.alphaValue=.42;t.alphaValue=.5;}
     });
     if(page.page>1)nav('‹  上一页',16,H-39);
@@ -1179,7 +1181,7 @@ function reviewNames(a,items,field){
         var dirs=items.filter(function(i){return !!i.folder;}).length;
         line(panel,area(0,top+9,132,17),'将移入 '+items.length+' 项',12,true,0,false);
         var detail=(items.length-dirs)+' 个文件 · '+dirs+' 个文件夹';
-        if(dirs&&dirs<items.length)line(panel,area(132,top+9,width-132,17),detail,11,false,2,true);
+        if(dirs&&dirs<items.length)line(panel,area(132,top+9,width-132,17),detail,11,false,$.NSTextAlignmentRight,true);
     }
     box(panel,area(0,0,width,top),10,$.NSColor.labelColor.colorWithAlphaComponent(.07),
         $.NSColor.labelColor.colorWithAlphaComponent(.035),.5);
@@ -1195,7 +1197,7 @@ function reviewNames(a,items,field){
         var folder=it.parents&&it.parents.length?fileName(parentOf(path)):'';
         var text=line(list,area(32,y+5,width-59-(folder?77:0),18),title,12,false,0,false);
         text.toolTip=$(path);
-        if(folder)line(list,area(width-100,y+6,74,16),folder,11,false,2,true).toolTip=$(path);
+        if(folder)line(list,area(width-100,y+6,74,16),folder,11,false,$.NSTextAlignmentRight,true).toolTip=$(path);
     });
     scroll.documentView=list;panel.addSubview(scroll);
     a.accessoryView=panel;
@@ -1628,7 +1630,6 @@ function overlay(app,screen,data,photos,session) {
     var width=Math.min(w-20,498),hud=container(root,area((w-width)/2,18,width,38));
     box(hud,area(0,0,width,38),19,rgba(1,1,1,.28),rgba(.115,.115,.122,.84),1);
     var hint=label(hud,area(12,10,width-24,18),13,false);
-    hint.alignment=1;
     // A field draws its text from its top inset. Fit a single intrinsic line,
     // then center that line in the 38 pt capsule rather than centering a tall field.
     try{
@@ -1637,7 +1638,7 @@ function overlay(app,screen,data,photos,session) {
         var lineH=Math.ceil(Number(hint.intrinsicContentSize.height));
         if(lineH>=14&&lineH<=22)hint.setFrame(area(12,Math.floor((38-lineH)/2),width-24,lineH));
     }catch(noMetrics){}
-    hint.stringValue=$('回形针 0.4.9    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
+    hint.stringValue=$('回形针 0.4.9 R2    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
     var arrival=null,originPoint=null;
     var clip=pointer(root,art,photos);
     var curImg=art('clear');curImg.size=$.NSMakeSize(4,4);
@@ -1979,14 +1980,14 @@ function overlay(app,screen,data,photos,session) {
             hint.stringValue=$('只读验证    ·    已选 '+set.length+' 项    ·    空格整理    ·    点勾减选    ·    ⌘⇧A 清空');
             hud.hidden=false;hintUntil=now+4200;dirty=true;return;
         }
-        hint.stringValue=$(erasing?'减选    ·    还选中 '+set.length+' 项    ·    松开 ⌥ 恢复收集':set.length?'已选 '+set.length+' 项    ·    ⌥ 减选    ·    空格或双击空白处整理    ·    ⌘Z 撤销':'回形针 0.4.9    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
+        hint.stringValue=$(erasing?'减选    ·    还选中 '+set.length+' 项    ·    松开 ⌥ 恢复收集':set.length?'已选 '+set.length+' 项    ·    ⌥ 减选    ·    空格或双击空白处整理    ·    ⌘Z 撤销':'回形针 0.4.9 R2    ·    双击或 F 进文件夹    ·    空格整理    ·    右键结束');
         hud.hidden=false;hintUntil=now+3000;
         dirty=true;
     }
     try {
         focus();
         if(session&&session.initial())say(session.initial(),Date.now());
-        else if(compatibility)say('回形针 0.4.9 只读预览    ·    空格整理    ·    双击或 F 进入',Date.now());
+        else if(compatibility)say('回形针 0.4.9 R2 只读预览    ·    空格整理    ·    双击或 F 进入',Date.now());
         console.log('目录 · 双击或按 F 进入 · Esc 返回');
         var pos=$.NSEvent.mouseLocation;
         update({x:pos.x,y:height-pos.y});
@@ -2244,7 +2245,7 @@ function phaseThree(app,screen,photos,practice,control){
     };
     var folders=data.items.filter(function(it){return it.folder;}).length;
     var unknown=data.items.filter(function(it){return !it.id;});
-    console.log('Paperclip v0.4.9  ·  '+data.items.length+' 个图标  ·  '+folders+' 个文件夹  ·  '+unknown.length+' 项未识别  ·  双击或 ⌘↓ 进入');
+    console.log('Paperclip v0.4.9 R2  ·  '+data.items.length+' 个图标  ·  '+folders+' 个文件夹  ·  '+unknown.length+' 项未识别  ·  双击或 ⌘↓ 进入');
     console.log('目录 · 访达标记 '+data.items.filter(function(t){return t.finderFolder;}).length+' · 可进入 '+folders+' · 未识别 '+unknown.length);
     if(unknown.length)console.log('📎 '+(unknown[0].issue||'无法核对项目，请检查终端的目录访问权限'));
     while(true){
@@ -2344,7 +2345,7 @@ function startRound(app,photos,practice,control){
 }
 function roundHelp(app){
     app.activateIgnoringOtherApps(true);
-    inform('回形针  ·  0.4.9',
+    inform('回形针  ·  0.4.9 R2',
         '启动后直接收集。结束后点程序坞里的回形针 App 可再次收集。\n\n按住划过文件，单击可选中或取消。双击未选中的文件夹或指向后按 F 进入，Esc 返回。\n\n按住 ⌥ 划过可减选，松开继续收集。⌘⇧A 清空所有目录的选区，⌘Z 撤销上一步。\n\n空格展开整理控件。确认整理会移动真实文件，结束本轮后撤销记录清空。\n\n在桌面按 Esc 保留桌面选区。右键放弃待选项，已完成的移动会保留。两种方式都会回到菜单栏。');
 }
 function dispatchMenu(app,control,ui,photos){
@@ -2368,7 +2369,7 @@ function dispatchMenu(app,control,ui,photos){
 function runInMenu(app,photos){
     var control=menuController(),ui=nativeMenu(control);
     try{
-        console.log('📎 回形针 0.4.9 已就绪。点右上角「回形针」→「开始收集」。关闭临时版请选「退出回形针」。');
+        console.log('📎 回形针 0.4.9 R2 已就绪。点右上角「回形针」→「开始收集」。关闭临时版请选「退出回形针」。');
         while(!control.closed()){
             var pool=$.NSAutoreleasePool.alloc.init;
             try{
@@ -2428,7 +2429,7 @@ function run(argv){
         return runInMenu(app,argv.indexOf('icons')<0);
     }catch(e){
         var failure='未能启动回形针 · '+String(e.message||e)+(e.line?'  第 '+e.line+' 行':'');
-        try{app.activateIgnoringOtherApps(true);inform('回形针 0.4.9',failure);}catch(ignore){}
+        try{app.activateIgnoringOtherApps(true);inform('回形针 0.4.9 R2',failure);}catch(ignore){}
         if(typeof PAPERCLIP_APP!=='undefined'&&PAPERCLIP_APP)app.terminate(null);
         return failure;
     }

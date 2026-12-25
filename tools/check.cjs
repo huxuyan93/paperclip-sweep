@@ -86,7 +86,7 @@ function nativeStub(){
   const frame=square(0,0,900,700), win={frame,windowNumber:5,contentView:null,setFrameDisplay(){},makeKeyAndOrderFront(){},orderOut(){}};
   const stub=t=>t;
   const views=[];
-  const make=(f)=>{let v={frame:f,bounds:f,addSubview(){},setFrameOrigin(p){this.frame.origin=p},setFrame(f){this.frame=f}};
+  const make=(f)=>{let v={frame:f,bounds:f,cell:{},addSubview(){},setFrameOrigin(p){this.frame.origin=p},setFrame(f){this.frame=f}};
       views.push(v);return v;};
   win.contentView=make(frame);
   stub.NSMakeRect=square;stub.NSMakePoint=(x,y)=>({x,y});stub.NSMakeSize=(width,height)=>({width,height});
@@ -98,6 +98,42 @@ function nativeStub(){
   stub.NSCursor={alloc:{initWithImageHotSpot:()=>({set:true})},arrowCursor:{get set(){arrow++}},
       get hide(){assert.equal(depth,0);hiddenCount++;depth++;},get unhide(){assert.equal(depth,1);depth--;}};
   ctx.$=stub;
+  // Exercise the same folder layout on both AppKit enum mappings. Include
+  // a translated screen origin, a short final page, and an empty directory.
+  for(const [center,right] of [[2,1],[1,2]]){
+    stub.NSTextAlignmentCenter=center;
+    stub.NSTextAlignmentRight=right;
+    const savedArt=ctx.artCache;
+    ctx.artCache=()=>()=>true;
+    for(const [width,height,count] of [[712,548,3],[376,332,2],[488,440,0]]){
+      const page={w:width,h:height,x:51,y:52,left:-1200,top:67,folder:{path:'/回形针练习'},
+                  page:count===2?2:1,pages:count===2?2:1,total:count===2?8:count};
+      page.items=['01 行程.txt',count===2?'这是一个很长的中文文件名称 📎.jpeg':'02 海岸.txt','素材']
+        .slice(0,count).map((name,i)=>({path:'/'+name,id:i+1,folder:true,
+          x:page.x+page.left+76+i*112,y:page.y+page.top+98}));
+      const start=views.length;
+      ctx.folderSurface(win.contentView,page,900,700);
+      const rendered=views.splice(start);
+      const mid=v=>v.frame.origin.x+v.frame.size.width/2;
+      const check=(name,x)=>{
+        const v=rendered.find(v=>v.stringValue===name);
+        assert(v,name);assert.equal(v.alignment,center,name);assert.equal(mid(v),x,name);
+        assert.equal(v.cell.usesSingleLineMode,true);assert.equal(v.cell.lineBreakMode,5);
+      };
+      check('‹  返回',54);check('回形针练习',width/2);
+      check(page.pages===2?'2 / 2   ·   ← → 翻页':'双击或按 F 进入   ·   Esc 返回',width/2);
+      if(!count)check('没有可见项目',width/2);
+      if(page.pages===2)check('‹  上一页',54);
+      const icons=rendered.filter(v=>v.image);
+      assert.equal(icons.length,count);
+      page.items.forEach((it,i)=>check(it.path.slice(1),mid(icons[i])));
+      const total=rendered.find(v=>v.stringValue===page.total+' 项');
+      assert.equal(total.alignment,right);
+      assert.equal(total.frame.origin.x+total.frame.size.width,width-18);
+    }
+    ctx.artCache=savedArt;
+  }
+  console.log('Folder layout: both AppKit mappings, icons, titles, buttons, counts, long names, paging and empty states OK');
   const guard=ctx.cursorGuard({set:true});
   guard.take();guard.take();guard.refresh();assert.equal(depth,1);
   guard.release();guard.release();assert.equal(depth,0);
