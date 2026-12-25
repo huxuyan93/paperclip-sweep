@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/mac-beta.yml']
+    paths: ['.github/workflows/mac-beta.yml', 'docs/first-open.html']
 
 # Build only. Publishing to Releases remains a separate, reviewed step.
 permissions:
@@ -94,22 +94,19 @@ jobs:
           set -euo pipefail
           ln -s /Applications image/Applications
           ditto 回形针练习 image/回形针练习
+          cp docs/first-open.html 'image/00 打不开？双击这里.html'
           cat > image/安装与试用.txt <<'HELP'
-          回形针 Paperclip 0.4.9 Beta R2
-
-          1. 退出正在运行的旧版。将 Paperclip 拖到 Applications，如需练习，先把「回形针练习」复制到桌面。
-          2. 确认复制完成，推出磁盘映像，从「应用程序」打开 Paperclip。此测试版使用临时签名，未获 Apple 公证。
-             若提示 Apple 无法验证，先核对 GitHub 发布页来源与 SHA-256 校验值。
-             确认可信后，前往「系统设置 → 隐私与安全性」，在 Paperclip 旁点「仍要打开」。
-             如提示软件有害、损坏或设备限制，请停止安装。请勿关闭安全保护。
-          3. 首次使用时，按提示允许控制访达及访问桌面。请先使用单屏，关闭桌面叠放。
-             练习时请勿覆盖同名文件夹。
-             按住鼠标划选，双击文件夹继续选，空格整理，右键结束收集。
-             确认整理会操作真实文件，试用时请用副本。
+          回形针 Paperclip · 0.4.9 Beta R2
+          将 Paperclip 拖到 Applications（应用程序）。如有同名应用请先取消，保留已有文件。
+          从「应用程序」启动。出现「无法检查」的警告时，双击本窗口的「00 打不开？双击这里.html」。
+          已推出映像也可以在 Mac 浏览器打开 https://paperclip-start.huxuyan93.chatgpt.site/
+          本版未经 Apple 公证。先核对 GitHub 发布来源和对应文件的摘要。仅在信任时自行决定是否继续。
+          若提示有害、损坏或设备策略限制，请停止。请勿关闭系统安全保护。
+          使用单屏，先复制「回形针练习」到桌面，避免覆盖同名文件。使用完毕请推出磁盘映像。
           https://github.com/huxuyan93/paperclip-sweep
           HELP
           cd dist
-          dmg=Paperclip-0.4.9-r2-macOS.dmg
+          dmg=Paperclip-0.4.9-r2-guide-macOS.dmg
           hdiutil create -volname 'Paperclip 0.4.9 R2' -fs HFS+ -srcfolder ../image -format UDZO "$dmg"
           hdiutil verify "$dmg"
           mount="$RUNNER_TEMP/pc-mount"
@@ -119,6 +116,10 @@ jobs:
           test "$(readlink "$mount/Applications")" = /Applications
           test -f "$mount/回形针练习/01 行程.txt"
           test -s "$mount/安装与试用.txt"
+          cmp ../docs/first-open.html "$mount/00 打不开？双击这里.html"
+          grep -Fq 'PrivacySecurity.extension?Security' "$mount/00 打不开？双击这里.html"
+          grep -Fq 'Privacy_Automation' "$mount/00 打不开？双击这里.html"
+          grep -Fq 'Privacy_FilesAndFolders' "$mount/00 打不开？双击这里.html"
           ditto "$mount/Paperclip.app" "$RUNNER_TEMP/Paperclip.app"
           codesign --verify --deep --strict --verbose=2 "$RUNNER_TEMP/Paperclip.app"
           cmp ../assets/Paperclip.icns "$RUNNER_TEMP/Paperclip.app/Contents/Resources/applet.icns"
