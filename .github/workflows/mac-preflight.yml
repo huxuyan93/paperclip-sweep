@@ -1,0 +1,35 @@
+name: Mac distribution preflight (no notarization)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['tools/release-mac.sh', '.github/workflows/mac-preflight.yml', 'Paperclip.js', 'assets/Paperclip.icns']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: macos-15-intel
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Test the unsigned release boundary
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash -n tools/release-mac.sh
+          if bash tools/release-mac.sh --notarize; then exit 1; fi
+          if PC_IDENTITY='Developer ID Application: Invalid' bash tools/release-mac.sh --notarize; then exit 1; fi
+          if bash tools/release-mac.sh; then exit 1; fi
+      - name: Run functional tests
+        shell: bash
+        run: |
+          export TMPDIR="$(cd "$RUNNER_TEMP" && pwd -P)"
+          npm test
+      - name: Verify runtime, entitlements, disk image and copied app without signing credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash tools/release-mac.sh --preflight
+          test -z "$(find . -maxdepth 1 -name 'Paperclip-release.*' -print -quit)"
