@@ -52,7 +52,7 @@ jobs:
           exe="$app/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
           test -x "$exe"
           lipo -archs "$exe"
-          lipo -verify_arch arm64 x86_64 "$exe"
+          lipo "$exe" -verify_arch arm64 x86_64
           codesign --force --sign - "$app"
           codesign --verify --strict --deep --verbose=2 "$app"
           codesign -dv --verbose=2 "$app"
